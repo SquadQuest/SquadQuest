@@ -81,6 +81,10 @@ services:
     container_name: supabase-auth
     image: supabase/gotrue:v2.171.0
     restart: unless-stopped
+    # lets SEND_SMS_HOOK_URI reach Kong on the host over plain http
+    # (http://host.docker.internal:8000/functions/v1/send-sms-hook)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test:
         [
@@ -158,9 +162,27 @@ services:
       # GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED: "true"
       # GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI: "pg-functions://postgres/public/password_verification_attempt"
 
-      # GOTRUE_HOOK_SEND_SMS_ENABLED: "false"
-      # GOTRUE_HOOK_SEND_SMS_URI: "pg-functions://postgres/public/custom_access_token_hook"
-      # GOTRUE_HOOK_SEND_SMS_SECRETS: "v1,whsec_VGhpcyBpcyBhbiBleGFtcGxlIG9mIGEgc2hvcnRlciBCYXNlNjQgc3RyaW5n"
+      # Send SMS hook: GoTrue hands each login code to the send-sms-hook edge
+      # function (Telnyx Verify) instead of the SMS provider above. OFF unless
+      # .env sets SEND_SMS_HOOK_ENABLED=true; cutover and rollback steps are in
+      # docs/sms-login.md. GoTrue v2.171.0 accepts https:// anywhere but
+      # http:// only to localhost or host.docker.internal (see extra_hosts).
+      GOTRUE_HOOK_SEND_SMS_ENABLED: ${SEND_SMS_HOOK_ENABLED:-false}
+      GOTRUE_HOOK_SEND_SMS_URI: ${SEND_SMS_HOOK_URI:-}
+      GOTRUE_HOOK_SEND_SMS_SECRETS: ${SEND_SMS_HOOK_SECRET:-}
+
+      # Codes GoTrue generates itself (hook on) expire after this many seconds
+      # (GoTrue default 60). Twilio Verify ignores it.
+      GOTRUE_SMS_OTP_EXP: ${SMS_OTP_EXP:-60}
+      # Project-wide SMS sends per hour (GoTrue default 30). GoTrue skips this
+      # limit entirely while GOTRUE_SMS_AUTOCONFIRM is true.
+      GOTRUE_RATE_LIMIT_SMS_SENT: ${RATE_LIMIT_SMS_SENT:-10}
+
+      # CAPTCHA on /otp, /signup, /resend, /token: OFF until the app sends a
+      # captchaToken (every app build without one would fail to log in).
+      GOTRUE_SECURITY_CAPTCHA_ENABLED: ${CAPTCHA_ENABLED:-false}
+      GOTRUE_SECURITY_CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER:-turnstile}
+      GOTRUE_SECURITY_CAPTCHA_SECRET: ${CAPTCHA_SECRET:-}
 
       # GOTRUE_HOOK_SEND_EMAIL_ENABLED: "false"
       # GOTRUE_HOOK_SEND_EMAIL_URI: "http://host.docker.internal:54321/functions/v1/email_sender"
@@ -341,6 +363,13 @@ services:
       TWILIO_ACCOUNT_SID: "${TWILIO_ACCOUNT_SID}"
       TWILIO_AUTH_TOKEN: "${TWILIO_AUTH_TOKEN}"
       TWILIO_PHONE_NUMBER: "${TWILIO_PHONE_NUMBER}"
+      # send-sms-hook (docs/sms-login.md); empty values leave it refusing
+      # every request
+      SEND_SMS_HOOK_SECRET: "${SEND_SMS_HOOK_SECRET:-}"
+      TELNYX_API_KEY: "${TELNYX_API_KEY:-}"
+      TELNYX_VERIFY_PROFILE_ID: "${TELNYX_VERIFY_PROFILE_ID:-}"
+      SMS_HOOK_PER_PHONE_DAILY_LIMIT: "${SMS_HOOK_PER_PHONE_DAILY_LIMIT:-5}"
+      SMS_HOOK_GLOBAL_DAILY_LIMIT: "${SMS_HOOK_GLOBAL_DAILY_LIMIT:-100}"
     command:
       [
         "start",
