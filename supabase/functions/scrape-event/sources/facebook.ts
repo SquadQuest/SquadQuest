@@ -2,9 +2,11 @@ import { EventVisibility } from "../../_shared/squadquest.ts";
 import { Event } from "../../_shared/squadquest.ts";
 
 function canScrape(url: URL): boolean {
+  const path = url.pathname.toLowerCase();
   return (
     (url.hostname == "www.facebook.com" || url.hostname == "facebook.com") &&
-    url.pathname.toLowerCase().startsWith("/events/")
+    // share links (facebook.com/share/...) are resolved by the library
+    (path.startsWith("/events/") || path.startsWith("/share/"))
   );
 }
 
