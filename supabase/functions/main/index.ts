@@ -6,6 +6,11 @@ console.log('main function started')
 const JWT_SECRET = Deno.env.get('JWT_SECRET')
 const VERIFY_JWT = Deno.env.get('VERIFY_JWT') === 'true'
 
+// Functions that authenticate their own callers and so skip the JWT check
+// when VERIFY_JWT is on. GoTrue calls send-sms-hook with a Standard Webhooks
+// signature and no Authorization header (docs/sms-login.md).
+const SELF_AUTHENTICATED_FUNCTIONS = new Set(['send-sms-hook'])
+
 function getAuthToken(req: Request) {
   const authHeader = req.headers.get('authorization')
   if (!authHeader) {
@@ -31,7 +36,16 @@ async function verifyJWT(jwt: string): Promise<boolean> {
 }
 
 serve(async (req: Request) => {
-  if (req.method !== 'OPTIONS' && VERIFY_JWT) {
+  const url = new URL(req.url)
+  const { pathname } = url
+  const path_parts = pathname.split('/')
+  const service_name = path_parts[1]
+
+  if (
+    req.method !== 'OPTIONS' &&
+    VERIFY_JWT &&
+    !SELF_AUTHENTICATED_FUNCTIONS.has(service_name)
+  ) {
     try {
       const token = getAuthToken(req)
       const isValidJWT = await verifyJWT(token)
@@ -50,11 +64,6 @@ serve(async (req: Request) => {
       })
     }
   }
-
-  const url = new URL(req.url)
-  const { pathname } = url
-  const path_parts = pathname.split('/')
-  const service_name = path_parts[1]
 
   if (!service_name || service_name === '') {
     const error = { msg: 'missing function name in request' }
