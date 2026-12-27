@@ -53,8 +53,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   final _startTimeMaxProvider = StateProvider<TimeOfDay?>(
       (ref) => addMinutesToTimeOfDay(TimeOfDay.now(), 75));
   final _endTimeProvider = StateProvider<TimeOfDay?>((ref) => null);
-  final _visibilityProvider =
-      StateProvider<InstanceVisibility?>((ref) => InstanceVisibility.friends);
+  final _audienceProvider =
+      StateProvider<InstanceAudience?>((ref) => InstanceAudience.friends);
   final _notesController = TextEditingController();
   final _linkController = TextEditingController();
   final _bannerPhotoProvider = StateProvider<Uri?>((ref) => null);
@@ -80,7 +80,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     final TimeOfDay? startTimeMin = ref.read(_startTimeMinProvider);
     final TimeOfDay? startTimeMax = ref.read(_startTimeMaxProvider);
     final TimeOfDay? endTime = ref.read(_endTimeProvider);
-    final InstanceVisibility? visibility = ref.read(_visibilityProvider);
+    final InstanceAudience? audience = ref.read(_audienceProvider);
     final Geographic? rallyPoint = ref.read(_locationProvider);
     final List<Geographic>? trail = ref.read(_trailProvider);
 
@@ -136,7 +136,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
           'Please select an end time after latest start time or none at all');
     }
 
-    if (visibility == null) {
+    if (audience == null) {
       return _showValidationError('Please select a visibility for the event');
     }
 
@@ -178,7 +178,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       // For private events with no topic, use the default misc.hangout topic
       Topic? topic = ref.read(_topicProvider);
 
-      if (visibility == InstanceVisibility.private &&
+      if (audience == InstanceAudience.private &&
           (topic == null || topic.isNull)) {
         topic = defaultPrivateTopic;
       }
@@ -191,7 +191,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
           topic: topic,
           startTimeMin: startDateTimeMin,
           startTimeMax: startDateTimeMax,
-          visibility: visibility,
+          visibility: audience.visibility,
+          friendsOfFriends: audience == InstanceAudience.friendsOfFriends,
           locationDescription: _locationDescriptionController.text.trim(),
           rallyPoint: rallyPoint,
           trail: trail,
@@ -270,7 +271,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
         TimeOfDay.fromDateTime(instance.startTimeMin);
     ref.read(_startTimeMaxProvider.notifier).state =
         TimeOfDay.fromDateTime(instance.startTimeMax);
-    ref.read(_visibilityProvider.notifier).state = instance.visibility;
+    ref.read(_audienceProvider.notifier).state = instance.audience;
     _linkController.text = instance.link?.toString() ?? '';
     _notesController.text = instance.notes?.toString() ?? '';
     ref.read(_bannerPhotoProvider.notifier).state = instance.bannerPhoto;
@@ -629,7 +630,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         EventFormWho(
-                          visibilityProvider: _visibilityProvider,
+                          audienceProvider: _audienceProvider,
                         ),
                         const SizedBox(height: 16),
                         EventFormWhat(
@@ -637,7 +638,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           topicProvider: _topicProvider,
                           linkController: _linkController,
                           notesController: _notesController,
-                          visibilityProvider: _visibilityProvider,
+                          audienceProvider: _audienceProvider,
                         ),
                         const SizedBox(height: 16),
                         EventFormWhen(

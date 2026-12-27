@@ -7,14 +7,14 @@ import 'package:squadquest/components/pickers/visibility.dart';
 /// Visibility selection section for event form.
 ///
 /// Displays a card with visibility picker that allows users to:
-/// - Select event visibility (friends, public, private)
+/// - Select event visibility (private, friends, friends of friends, public)
 class EventFormWho extends ConsumerWidget {
   const EventFormWho({
     super.key,
-    required this.visibilityProvider,
+    required this.audienceProvider,
   });
 
-  final StateProvider<InstanceVisibility?> visibilityProvider;
+  final StateProvider<InstanceAudience?> audienceProvider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +34,7 @@ class EventFormWho extends ConsumerWidget {
             const SizedBox(height: 8),
             FormVisibilityPicker(
               labelText: '',
-              valueProvider: visibilityProvider,
+              valueProvider: audienceProvider,
             ),
           ],
         ),
