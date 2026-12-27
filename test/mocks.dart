@@ -196,6 +196,20 @@ class MockInstancesController extends InstancesController {
   Future<List<Instance>> build() async {
     return hasEvents ? [mockEvent] : [];
   }
+
+  /// The last event passed to [save], so tests can assert what the event form
+  /// would have written.
+  Instance? savedInstance;
+
+  @override
+  Future<Instance> getById(InstanceID id) async =>
+      [mockEvent, mockFriendsOfFriendsEvent].firstWhere((e) => e.id == id);
+
+  @override
+  Future<Instance> save(Instance instance) async {
+    savedInstance = instance;
+    throw 'saving is not mocked';
+  }
 }
 
 // Mock controller for RSVPs per event
@@ -495,6 +509,21 @@ final mockEvent = Instance(
   endTime: DateTime(2050, 1, 1, 2, 0, 0),
   link: Uri.parse(
       'https://www.etix.com/ticket/p/43349598/zoo-years-eve-with-too-many-zooz-philadelphia-music-hall-at-world-cafe-live'),
+  topic: Topic(id: 'test-topic-1', name: 'party.house'),
+  createdAt: DateTime(2050, 11, 1, 12),
+  createdBy: mockUser,
+  createdById: mockUser.id,
+);
+
+final mockFriendsOfFriendsEvent = Instance(
+  id: 'test-event-2',
+  status: InstanceStatus.live,
+  visibility: InstanceVisibility.friends,
+  friendsOfFriends: true,
+  title: 'Board Game Night',
+  locationDescription: 'Corner Cafe',
+  startTimeMin: DateTime(2050, 12, 30, 19),
+  startTimeMax: DateTime(2050, 12, 30, 19, 30),
   topic: Topic(id: 'test-topic-1', name: 'party.house'),
   createdAt: DateTime(2050, 11, 1, 12),
   createdBy: mockUser,
