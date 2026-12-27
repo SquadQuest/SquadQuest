@@ -17,7 +17,7 @@ Bring your social circle to life with SquadQuest: the free, privacy-first app fo
 
 SquadQuest aims to be the painless way to rally your friends to do stuff together IRL.
 
-SquadQuest *is not* a social network. Social networks help you build shallow connections with people you don't really know. You will not see people on SquadQuest that you don't already know and they won't see you. SquadQuest is designed to help you spend more time out in the real world with people you know.
+SquadQuest *is not* a social network. Social networks help you build shallow connections with people you don't really know. You will not see people on SquadQuest that you don't already know and they won't see you, with one exception that is up to each host: an event opened to friends of friends can be seen by friends of the host's friends, who see only the first names of the host and the people attending. SquadQuest is designed to help you spend more time out in the real world with people you know.
 
 SquadQuest *is not* a startup. The need to monetize your data or engagement to return investment to VCs is why nothing like SquadQuest exists already. SquadQuest couldn't do it's job as well as it possibly could if those concerns had to take precedence. We're building SquadQuest because we want it to exist and we want it to be as useful as possible. SquadQuest is built by its users, *for* its users. At some point we will likely accept donations to support operating costs, but for now the focus is on keeping operating costs as low as possible.
 
@@ -142,7 +142,7 @@ Some major milestones currently envisioned include:
 - **Realtime Updates**: Screens update in real time when anything gets changed by someone else
 - **Event Invitations**: Send invitations to friends for any event you can see
 - **RSVPs**: Set and update your RSVP status to events as no, maybe, yes, or OMW
-- **Events**: Post events that can be visible publically, only to your friends, or only to people you directly invite.
+- **Events**: Post events that can be visible publically, only to your friends, to your friends and their friends, or only to people you directly invite.
 - **Buddy List**: Build a list of friends you connect with by their phone number. Friend connections have to be accepted on the other end and then are mutual
 - **Identity**: Log in with just your mobile phone number
 - **Homescreen App**: Install SquadQuest to your home screen from the web app for an improved experience
