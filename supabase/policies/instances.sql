@@ -36,6 +36,13 @@ SELECT
             AND instances.created_by in (requester, requestee)
           )
       )
+      OR (
+        friends_of_friends
+        AND created_by IN (
+          SELECT
+            friends_of_friends_ids ()
+        )
+      )
     )
   );
 
