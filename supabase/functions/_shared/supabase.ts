@@ -23,11 +23,14 @@ function getServiceRoleSupabaseClient() {
   );
 }
 
-let anonSupabaseClient: SupabaseClient | null;
-function getAnonSupabaseClient(request: Request) {
-  if (anonSupabaseClient) return anonSupabaseClient;
+// One client per request, never per worker: it carries the caller's JWT, and
+// a worker can serve requests from more than one caller.
+const anonSupabaseClients = new WeakMap<Request, SupabaseClient>();
+function getAnonSupabaseClient(request: Request): SupabaseClient {
+  const existingClient = anonSupabaseClients.get(request);
+  if (existingClient) return existingClient;
 
-  return anonSupabaseClient = createClient(
+  const client = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_ANON_KEY") ?? "",
     {
@@ -36,6 +39,9 @@ function getAnonSupabaseClient(request: Request) {
       },
     },
   );
+
+  anonSupabaseClients.set(request, client);
+  return client;
 }
 
 const authorizationHeaderRegexp =
