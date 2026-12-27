@@ -20,7 +20,7 @@ The SquadQuest maintainers ("we," "us," or "our") are committed to protecting th
 
 ## 3. Information Shared With Other Users
 
-1. Closed Network: SquadQuest is a closed social network. None of your personal data will ever be visible to other users anywhere in the app unless they already know your full phone number.
+1. Closed Network: SquadQuest is a closed social network. None of your personal data will ever be visible to other users anywhere in the app unless they already know your full phone number. One exception: when a host opens an event to friends of friends, friends of the host's friends can see that event, the host's first name, and the first names of the people attending, even if they don't know anyone's phone number. They will not see anyone's full name, phone number, or location unless they also have a mutually-approved friend connection with that person.
 
 2. Friends: If a user already knows your full phone number, they can send you a friend request and will then see your first and last name under their pending friend requests list. Once you approve their friend request, they will be able to see your full name and RSVP states within any events you both have access to.
 

@@ -47,12 +47,15 @@ class _EventInfoState extends State<EventInfo> {
         const SizedBox(height: 16),
         _buildInfoRow(
           context,
-          icon: Icons.visibility,
+          icon: widget.event.audience == InstanceAudience.friendsOfFriends
+              ? Icons.diversity_3
+              : Icons.visibility,
           label: 'Visibility',
-          value: switch (widget.event.visibility) {
-            InstanceVisibility.private => 'Private event',
-            InstanceVisibility.friends => 'Friends-only event',
-            InstanceVisibility.public => 'Public event',
+          value: switch (widget.event.audience) {
+            InstanceAudience.private => 'Private event',
+            InstanceAudience.friends => 'Friends-only event',
+            InstanceAudience.friendsOfFriends => 'Friends of friends',
+            InstanceAudience.public => 'Public event',
           },
         ),
         const SizedBox(height: 16),

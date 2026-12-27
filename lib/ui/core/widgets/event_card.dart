@@ -48,16 +48,18 @@ class EventCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Tooltip(
-        message: switch (event.visibility) {
-          InstanceVisibility.public => 'Public Event',
-          InstanceVisibility.friends => 'Friends Only',
-          InstanceVisibility.private => 'Private Event',
+        message: switch (event.audience) {
+          InstanceAudience.public => 'Public Event',
+          InstanceAudience.friendsOfFriends => 'Friends of friends',
+          InstanceAudience.friends => 'Friends Only',
+          InstanceAudience.private => 'Private Event',
         },
         child: Icon(
-          switch (event.visibility) {
-            InstanceVisibility.public => Icons.public,
-            InstanceVisibility.friends => Icons.people,
-            InstanceVisibility.private => Icons.lock,
+          switch (event.audience) {
+            InstanceAudience.public => Icons.public,
+            InstanceAudience.friendsOfFriends => Icons.diversity_3,
+            InstanceAudience.friends => Icons.people,
+            InstanceAudience.private => Icons.lock,
           },
           size: 14,
           color: Theme.of(context).colorScheme.onSurfaceVariant,

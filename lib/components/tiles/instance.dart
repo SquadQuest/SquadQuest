@@ -15,8 +15,8 @@ class InstanceTile extends ListTile {
       this.rsvp,
       this.onEndTap})
       : super(
-          leading: statusIcons[instance.status] ??
-              visibilityIcons[instance.visibility],
+          leading:
+              statusIcons[instance.status] ?? audienceIcons[instance.audience],
           title: Text(
             instance.title,
             style: TextStyle(

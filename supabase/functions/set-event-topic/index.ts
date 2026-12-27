@@ -1,6 +1,7 @@
 import { assertPost, serve } from "../_shared/http.ts";
 import { getServiceRoleSupabaseClient } from "../_shared/supabase.ts";
 import { postMessage } from "../_shared/fcm.ts";
+import { getPushAudience } from "./audience.ts";
 
 type Event = {
   id: string;
@@ -36,15 +37,11 @@ serve(async (request) => {
     );
   }
 
-  // skip if event is private or isn't live
-  if (event.visibility == "private" || event.status != "live") {
-    return new Response(
-      JSON.stringify({ success: true, event }),
-      {
-        headers: { "Content-Type": "application/json" },
-        status: 204,
-      },
-    );
+  // skip if event isn't live or its visibility gets no push
+  const pushAudience = getPushAudience(event);
+  if (!pushAudience) {
+    // a 204 can't carry a body: constructing one throws
+    return new Response(null, { status: 204 });
   }
 
   // TODO: skip if event is "over"
@@ -77,13 +74,13 @@ serve(async (request) => {
     .filter(
       "member.enabled_notifications_v2",
       "cs",
-      event.visibility == "public"
+      pushAudience == "public"
         ? '{"publicEventPosted"}'
         : '{"friendsEventPosted"}',
     );
 
   // add filter down to creator's friends
-  if (event.visibility == "friends") {
+  if (pushAudience == "friends") {
     const { data: friends } = await serviceRoleSupabase
       .from(
         "friends",
@@ -119,7 +116,7 @@ serve(async (request) => {
   for (const { member: profile } of notifyUsers!) {
     console.log(
       `Sending to ${profile.id}: ${
-        event.visibility == "public" ? "Public" : "Friends-only"
+        pushAudience == "public" ? "Public" : "Friends-only"
       } event posted to ${topic.name}`,
     );
     try {
@@ -128,7 +125,7 @@ serve(async (request) => {
         token: profile.fcm_token,
         title: event.title,
         body: `${
-          event.visibility == "public" ? "Public" : "Friends-only"
+          pushAudience == "public" ? "Public" : "Friends-only"
         } event posted to ${topic.name}`,
         url: `https://squadquest.app/events/${event.id}`,
         payload: { event },

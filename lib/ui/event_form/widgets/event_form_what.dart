@@ -19,14 +19,14 @@ class EventFormWhat extends ConsumerWidget {
     required this.topicProvider,
     required this.linkController,
     required this.notesController,
-    required this.visibilityProvider,
+    required this.audienceProvider,
   });
 
   final TextEditingController titleController;
   final StateProvider<Topic?> topicProvider;
   final TextEditingController linkController;
   final TextEditingController notesController;
-  final StateProvider<InstanceVisibility?> visibilityProvider;
+  final StateProvider<InstanceAudience?> audienceProvider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,10 +67,10 @@ class EventFormWhat extends ConsumerWidget {
             const SizedBox(height: 16),
             Consumer(
               builder: (context, ref, _) {
-                final visibility = ref.watch(visibilityProvider);
+                final audience = ref.watch(audienceProvider);
                 return FormTopicPicker(
                   valueProvider: topicProvider,
-                  required: visibility != InstanceVisibility.private,
+                  required: audience != InstanceAudience.private,
                 );
               },
             ),

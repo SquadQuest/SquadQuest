@@ -11,16 +11,34 @@ typedef InstanceMemberID = String;
 
 enum InstanceVisibility { private, friends, public }
 
+/// Who can see an event, as the app presents it: one choice per level.
+///
+/// Stored as a pair of columns, `visibility` and `friends_of_friends`, rather
+/// than as a value of their own in `visibility`, because app versions that
+/// predate [friendsOfFriends] fail on a visibility they don't know. See
+/// docs/friends-of-friends-visibility.md.
+enum InstanceAudience {
+  private(InstanceVisibility.private),
+  friends(InstanceVisibility.friends),
+  friendsOfFriends(InstanceVisibility.friends),
+  public(InstanceVisibility.public);
+
+  const InstanceAudience(this.visibility);
+
+  final InstanceVisibility visibility;
+}
+
 enum InstanceStatus { draft, live, canceled }
 
 enum InstanceMemberStatus { invited, no, maybe, yes, omw }
 
 enum InstanceTimeGroup { current, upcoming, past }
 
-Map<InstanceVisibility, Icon> visibilityIcons = {
-  InstanceVisibility.private: const Icon(Icons.lock),
-  InstanceVisibility.friends: const Icon(Icons.people),
-  InstanceVisibility.public: const Icon(Icons.public),
+Map<InstanceAudience, Icon> audienceIcons = {
+  InstanceAudience.private: const Icon(Icons.lock),
+  InstanceAudience.friends: const Icon(Icons.people),
+  InstanceAudience.friendsOfFriends: const Icon(Icons.diversity_3),
+  InstanceAudience.public: const Icon(Icons.public),
 };
 
 Map<InstanceStatus, Icon> statusIcons = {
@@ -50,6 +68,7 @@ class Instance {
       this.topicId,
       required this.title,
       required this.visibility,
+      this.friendsOfFriends = false,
       required this.locationDescription,
       this.rallyPoint,
       this.trail,
@@ -68,7 +87,9 @@ class Instance {
                 createdBy.id == createdById,
             'createdBy.id and createdById must match if both are set'),
         assert(topic == null || topicId == null || topic.id == topicId,
-            'topic.id and topicId must match if both are set');
+            'topic.id and topicId must match if both are set'),
+        assert(!friendsOfFriends || visibility == InstanceVisibility.friends,
+            'friendsOfFriends only applies to friends visibility');
 
   final InstanceID? id;
   final DateTime? createdAt;
@@ -83,12 +104,24 @@ class Instance {
   final TopicID? topicId;
   final String title;
   final InstanceVisibility visibility;
+
+  /// Whether a [InstanceVisibility.friends] event is also open to friends of
+  /// the host's friends. Prefer reading [audience].
+  final bool friendsOfFriends;
   final String locationDescription;
   final Geographic? rallyPoint;
   final List<Geographic>? trail;
   final Uri? link;
   final String? notes;
   final Uri? bannerPhoto;
+
+  InstanceAudience get audience => switch (visibility) {
+        InstanceVisibility.private => InstanceAudience.private,
+        InstanceVisibility.friends => friendsOfFriends
+            ? InstanceAudience.friendsOfFriends
+            : InstanceAudience.friends,
+        InstanceVisibility.public => InstanceAudience.public,
+      };
 
   List<LatLng>? get trailLatLngs =>
       trail?.map((p) => LatLng(p.lat, p.lon)).toList();
@@ -121,6 +154,15 @@ class Instance {
             .substring(6, map['rally_point_text'].length - 1)
             .split(' ');
 
+    // A visibility this version doesn't know reads as private, so that one
+    // such event can't break the whole list
+    final visibility = map['visibility'] == null
+        ? InstanceVisibility.friends
+        : InstanceVisibility.values.firstWhere(
+            (e) => e.name == map['visibility'],
+            orElse: () => InstanceVisibility.private,
+          );
+
     return Instance(
       id: map['id'] as InstanceID?,
       createdAt: map['created_at'] == null
@@ -146,11 +188,9 @@ class Instance {
       topic: topicModel,
       topicId: topicModel == null ? map['topic'] as TopicID? : topicModel.id,
       title: map['title'] as String? ?? '',
-      visibility: map['visibility'] == null
-          ? InstanceVisibility.friends
-          : InstanceVisibility.values.firstWhere(
-              (e) => e.name == map['visibility'],
-            ),
+      visibility: visibility,
+      friendsOfFriends: visibility == InstanceVisibility.friends &&
+          map['friends_of_friends'] == true,
       locationDescription: map['location_description'] as String? ?? '',
       rallyPoint: map['rally_point_text'] == null
           ? null
@@ -186,6 +226,7 @@ class Instance {
       'topic': topic?.id ?? topicId,
       'title': title,
       'visibility': visibility.name,
+      'friends_of_friends': friendsOfFriends,
       'location_description': locationDescription,
       'rally_point': rallyPoint == null
           ? null
