@@ -1,17 +1,18 @@
 import {
-  assert,
   assertPost,
   getRequiredJsonParameters,
   HttpError,
   serve,
 } from "../_shared/http.ts";
 import {
+  getAnonSupabaseClient,
   getServiceRoleSupabaseClient,
   getSupabaseUser,
   getSupabaseUserProfile,
 } from "../_shared/supabase.ts";
 import { postMessage } from "../_shared/fcm.ts";
 import { scrubProfile } from "../_shared/squadquest.ts";
+import { checkRsvpAccess } from "./access.ts";
 
 serve(async (request) => {
   // process request
@@ -67,42 +68,33 @@ serve(async (request) => {
     .throwOnError();
 
   // verify user has access to event
-  switch (event.visibility) {
-    case "private":
-      // only creater and those invited can RSVP
-      assert(
-        event.created_by == currentUser.id || existingRsvp,
-        "This event is private and you were not invited yet",
-        403,
-        "not-invited",
-      );
-      break;
-    case "friends": {
-      // the creator and people invited can RSVP
-      if (event.created_by == currentUser.id || existingRsvp) {
-        break;
-      }
+  const denial = await checkRsvpAccess(
+    event,
+    { id: currentUser.id, hasRsvp: Boolean(existingRsvp) },
+    {
+      async isFriend() {
+        const { count } = await serviceRoleSupabase.from("friends")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "accepted")
+          .in("requester", [currentUser.id, event.created_by])
+          .in("requestee", [currentUser.id, event.created_by])
+          .throwOnError();
 
-      // friends can too
-      const { count: friendshipCount } = await serviceRoleSupabase.from(
-        "friends",
-      )
-        .select("*", { count: "exact", head: true })
-        .in("requester", [currentUser.id, event.created_by])
-        .in("requestee", [currentUser.id, event.created_by])
-        .throwOnError();
+        return count! > 0;
+      },
+      async isFriendOfFriend() {
+        // asked as the caller: the function only answers for auth.uid()
+        const { data: hostIds } = await getAnonSupabaseClient(request)
+          .rpc("friends_of_friends_ids")
+          .throwOnError();
 
-      assert(
-        friendshipCount! > 0,
-        "This event is for friends only and you are not on the host's friends list",
-        403,
-        "not-invited-or-friends",
-      );
+        return (hostIds as string[]).includes(event.created_by);
+      },
+    },
+  );
 
-      break;
-    }
-    case "public":
-      // anyone can RSVP
+  if (denial) {
+    throw new HttpError(denial.message, 403, denial.errorId);
   }
 
   // branch actions
@@ -220,9 +212,16 @@ serve(async (request) => {
 
     // send to host if they're not the one RSVPing
     if (event.created_by != currentUser.id) {
-      profilesToNotify.push(
-        await getSupabaseUserProfile(request, event.created_by),
-      );
+      // as the service role: the caller can only read the host's profile when
+      // they are friends. Used to send the push, never returned to the caller
+      const { data: hostProfile } = await serviceRoleSupabase
+        .from("profiles")
+        .select("id, fcm_token, enabled_notifications_v2")
+        .eq("id", event.created_by)
+        .single()
+        .throwOnError();
+
+      profilesToNotify.push(hostProfile!);
     }
 
     // send to other guests who are RSVP'd for OMWs

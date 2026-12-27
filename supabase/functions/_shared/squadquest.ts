@@ -33,6 +33,7 @@ interface Event {
   topic?: TopicID | { id: TopicID; name: string };
   title?: string;
   visibility?: EventVisibility;
+  friends_of_friends?: boolean;
   location_description?: string;
   rally_point?: Geographic;
   rally_point_text?: string;
